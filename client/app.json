@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "RoadNexus",
+    "slug": "roadnexus",
+    "scheme": "roadnexus",
+    "plugins": [
+      "expo-router",
+      "expo-location",
+      "expo-secure-store",
+      "expo-image-picker",
+      "expo-sqlite"
+    ],
+    "android": {
+      "package": "in.roadnexus.rider",
+      "permissions": ["ACCESS_FINE_LOCATION", "CAMERA"]
+    },
+    "web": { "bundler": "metro" }
+  }
+}

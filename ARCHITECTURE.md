@@ -1,0 +1,20 @@
+# RoadNexus design
+Expo Router serves one Android and web client. A session gate selects the citizen or command centre shell. FastAPI verifies signed short access tokens and rotating refresh sessions. The database controls role, district and department. Public registration creates citizens only. Demo deployments use a separate database.
+## Relationships
+Roles → users → sessions, preferences, private contacts and rides → events. Authority profiles join users with jurisdictions and departments. Road segments group signs and hazards. Reports link a citizen to a candidate hazard with evidence, confirmations, status history and assignments. Verification activates that same hazard. Broadcasts belong to a jurisdiction and department. Each mutation appends an audit event. WGS84 positions use latitude then longitude at client boundaries. PostGIS uses longitude first. SQLite provides a small local demo substitute.
+## Contracts
+JSON over HTTP with bearer access. POST /register and /login take email and password and return access, refresh and role. POST /refresh rotates refresh. POST /logout revokes session. GET /feed returns scoped hazards and alerts. POST /hazards submits a citizen report or official hazard. PATCH /hazards/{id} changes review state and details. POST /confirm/{id} adds a unique vote. Private contacts and ride summaries stay owner scoped. WebSocket invalidations trigger fresh reads. Route providers supply coordinates and duration. A pure TypeScript module ranks alternatives and evaluates GPS fixes against a cached corridor on device. No continuous position stream to authorities.
+## Verification
+Run backend regression tests and client type checks per phase. Add pure engine tests, integration workflow and browser smoke checks. Physical Android and PostGIS checks tracked separately.
+
+## Risk calculation and assumptions
+
+The pure functions in client/risk.ts project a fix and each hazard onto a route polyline in a local metre approximation. The sum of previous segment lengths plus the projected offset gives along-route progress. The nearest compatible segment wins. Matching uses a 22 m corridor and at most 65 degrees of heading difference when direction is known. GPS uncertainty above 45 m suspends warnings. Circular alerts use their configured radius. Junctions or parallel carriageways closer than the corridor may be ambiguous. Geometry is not lane-level data.
+
+Successive segment bearing changes of 15, 38, 75 and 143 degrees mark gentle, moderate, sharp and hairpin bends. Sampling density affects classification. Gentle geometry alone does not trigger speech. Lead distance in metres is 30 plus GPS uncertainty plus speed in metres per second times (8 + severity + 4 when wet + 2 at night). Risk levels use severity, precipitation, proximity, speed and confidence. The alert gate waits 5.5 seconds between spoken warnings and suppresses the same category in a 35 m bin for 45 seconds. Adjust config and scoring functions before formal testing.
+
+client/ranking.ts sums confidence times squared severity, doubling exposure for closure, accident and restriction categories. It combines one third of that exposure with 0.6 per km, seconds divided by 360 and 12 in rain. A saturating exponential maps the result to 0–100. Balanced minimizes score plus minutes. This index is not a probability. The personal score subtracts five per distinct exceedance in a ride. Rest reminders begin after two hours elapsed.
+
+## Operational boundaries
+
+The database stores hazard coordinates and derived trip summaries. Contacts and trip history require a citizen session and the owning user ID. Route requests go directly from the client to the configured provider. Photos are decoded, resized and re-encoded. SQLite is for a single small demonstration. PostGIS additionally supplies spatial indexing, district checks, 50 m duplicate queries and optional route corridor lookup. Application-level audit writes share the mutation transaction. Existing revision 001 builds from the initial SQLAlchemy metadata. Freeze that schema when extending it with future revisions.
